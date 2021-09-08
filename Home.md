@@ -141,6 +141,49 @@ The code will throw an exception if there is an error. The message of the error 
 * Trailing arguments without `AllowTrailing` being called.
 * Missing a required argument.
 
+## Config Files and Default Arguments
+Often we want to configure the default value of a parameter if the user does not specify one. Additionally, since there can often we many parameters we may want to be able to specify a configuration file where the user can put them in as an alternative.
+
+### Default Arguments
+Each of the functions Flag, Param and ParamList can take an optional third argument which is the default value:
+
+```
+                var cmdLine = new CmdLineEz()
+                    .Flag("capitalize", null, true)
+                    .Param("filename", null, "file.txt")
+                    .ParamList("list", null, new List<string> {"one", "two", "three"})
+                    .AllowTrailing();
+```
+
+Note that since this is the third argument you need to specify the action parameter (see the section on Advanced Usage.) However, if you give null then it uses the default behavior you'd expect.
+
+### Config Files
+Additionally you can specify a config file which lists some or all of the parameters in a json format. For example you might have this file called `config.json`:
+
+```
+{ "capitalize": true, "filename": "file.txt", "list": [ "one", "two", "three" ]}
+```
+
+You can then use this with the code like this:
+
+```
+                var cmdLine = new CmdLineEz()
+                    .Config("config.json", new {capitalize: false, filename: "test.txt")
+                    .Flag("capitalize")
+                    .Param("filename")
+                    .ParamList("list")
+                    .AllowTrailing();
+```
+Here it will load the parameters out of config.json, and use these as defaults. Note that the first parameter is the name of the config file to look for. The second parameter is an optional object that is used instead of the config file if the file doesn't exist, or a parameter value is not specified in the file.
+
+### Precedence of Values
+Since parameters can come from several sources a precedence is specified. The value will be selected in this order:
+1. If specified on the command line that value is taken,
+2. If not, and a default value is given for the param (in the Param/Flag/ParamList function call) then that value is used,
+3. If not, and a config file is specified containing the value then that is used,
+4. If not, and an object is passed to the second parameter of .Config, if that object contains a value for the parameter that is used,
+5. Otherwise a default is used instead (false, null and null for Flag, Param and ParamList respectively.)
+
 ## Advanced Usage Notes
 ### Partial Matches
 Parameters are matched on the shortest string. So, in our example, we can have a command line:
